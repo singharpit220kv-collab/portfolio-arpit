@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arpit Singh — Executive Financial Dashboard &amp; Portfolio</title>
+  <style>
+    /* ==================== 1. DESIGN TOKENS & RESET ==================== */
+    :root {
+      --bg: #09090D;
+      --bg-elev: #111219;
+      --bg-card: rgba(17, 18, 25, 0.80);
+      --bg-card-solid: #13141D;
+      --border: rgba(165, 180, 252, 0.14);
+      --border-strong: rgba(147, 151, 255, 0.38);
+      --text: #F4F5FA;
+      --text-muted: #9CA3B8;
+      --text-dim: #6E748C;
+      --accent: #9397FF;
+      --accent-2: #A5B4FC;
+      --accent-soft: rgba(147, 151, 255, 0.14);
+      --accent-glow: rgba(147, 151, 255, 0.28);
+      --emerald: #34D399;
+      --amber: #FBBF24;
+      --sky: #38BDF8;
+      --btn-primary-bg: #FFFFFF;
+      --btn-primary-fg: #09090D;
+      --btn-ghost-bg: rgba(255, 255, 255, 0.03);
+      --btn-ghost-fg: #F4F5FA;
+      --nav-bg: rgba(9, 9, 13, 0.78);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      --radius: 18px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #F6F7FB;
+      --bg-elev: #FFFFFF;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-card-solid: #FFFFFF;
+      --border: rgba(79, 70, 229, 0.14);
+      --border-strong: rgba(79, 70, 229, 0.34);
+      --text: #111322;
+      --text-muted: #4B526B;
+      --text-dim: #767E99;
+      --accent: #5558E6;
+      --accent-2: #6366F1;
+      --accent-soft: rgba(85, 88, 230, 0.10);
+      --accent-glow: rgba(85, 88, 230, 0.18);
+      --btn-primary-bg: #111322;
+      --btn-primary-fg: #FFFFFF;
+      --btn-ghost-bg: rgba(17, 19, 34, 0.04);
+      --btn-ghost-fg: #111322;
+      --nav-bg: rgba(246, 247, 251, 0.86);
+      --shadow: 0 18px 40px rgba(17, 19, 34, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; overflow-x: hidden; max-width: 100%; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      max-width: 100%;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* ==================== 2. AMBIENT CANVAS & CURSOR SPOTLIGHT ==================== */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #cursor-aura {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 460px;
+      height: 460px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-glow) 0%, rgba(147, 151, 255, 0.06) 38%, transparent 72%);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      will-change: transform;
+    }
+    body:hover #cursor-aura { opacity: 0.75; }
+
+    .page-wrap { position: relative; z-index: 1; }
+
+    /* ==================== 3. LIVE FINANCIAL MARQUEE TICKER ==================== */
+    .ticker-bar {
+      position: relative;
+      z-index: 40;
+      background: rgba(17, 18, 25, 0.92);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.02em;
+    }
+    [data-theme="light"] .ticker-bar { background: rgba(255, 255, 255, 0.92); }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 36s linear infinite;
+    }
+    .ticker-bar:hover .ticker-track { animation-play-state: paused; }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 22px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .ticker-sym { color: var(--text); font-weight: 700; }
+    .ticker-up { color: var(--emerald); }
+    .ticker-accent { color: var(--accent-2); }
+    .ticker-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--border-strong); }
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ==================== 4. STICKY GLASSMORPHIC NAVBAR ==================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .nav-avatar-wrap {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1.5px solid var(--border-strong);
+      background: var(--accent-soft);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .nav-avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+    .nav-avatar-fallback {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-2);
+      display: none;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--btn-ghost-bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+    }
+
+    /* ==================== 5. LAYOUT & HERO ==================== */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    section { padding: 64px 0; }
+    .hero { padding: 64px 0 42px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+      gap: 48px;
+      align-items: center;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+    .hero-title {
+      margin: 0 0 14px;
+      font-size: clamp(44px, 6.2vw, 72px);
+      line-height: 0.98;
+      font-weight: 850;
+      letter-spacing: -0.035em;
+    }
+    .hero-title .accent-word {
+      background: linear-gradient(135deg, #FFFFFF 0%, var(--accent-2) 55%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    [data-theme="light"] .hero-title .accent-word {
+      background: linear-gradient(135deg, #111322 0%, #5558E6 70%, #7C3AED 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      font-size: 16.5px;
+      color: var(--text-muted);
+      max-width: 560px;
+      margin: 0 0 26px;
+    }
+    .hero-sub strong { color: var(--text); font-weight: 600; }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s, border-color 0.2s, background 0.2s;
+      will-change: transform;
+    }
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      box-shadow: 0 10px 26px rgba(147, 151, 255, 0.16);
+    }
+    .btn-primary:hover { box-shadow: 0 14px 32px rgba(147, 151, 255, 0.28); }
+    .btn-ghost {
+      background: var(--btn-ghost-bg);
+      color: var(--btn-ghost-fg);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background: var(--accent-soft);
+    }
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 12.5px;
+      border-radius: 10px;
+    }
+
+    /* Hero Metadata Strip */
+    .hero-meta-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .meta-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      font-weight: 650;
+    }
+    .meta-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ==================== 6. 3D PARALLAX PHOTO BOX ==================== */
+    .photo-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      perspective: 1100px;
+    }
+    .orbital-svg {
+      position: absolute;
+      inset: -14px;
+      width: calc(100% + 28px);
+      height: calc(100% + 28px);
+      pointer-events: none;
+      opacity: 0.65;
+      animation: spinSlow 34s linear infinite;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .photo-card-3d {
+      position: relative;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 4 / 4.6;
+      border-radius: 26px;
+      background: var(--bg-card-solid);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: var(--shadow), 0 0 60px rgba(147, 151, 255, 0.14);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      will-change: transform;
+      cursor: pointer;
+    }
+    .photo-card-3d.drag-over {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25);
+    }
+    .photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .photo-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: radial-gradient(circle at 30% 20%, rgba(147, 151, 255, 0.24), var(--bg-card-solid) 70%);
+      text-align: center;
+      padding: 24px;
+    }
+    .monogram {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 34px;
+      font-weight: 850;
+      color: var(--accent-2);
+      background: var(--accent-soft);
+    }
+    .photo-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.22), transparent 58%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .photo-card-3d:hover .photo-glare { opacity: 1; }
+    .photo-hover-bar {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(9, 9, 13, 0.80);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      font-size: 11.5px;
+    }
+    .photo-upload-btn {
+      background: var(--accent);
+      color: #09090D;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 750;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .float-chip {
+      position: absolute;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      z-index: 4;
+    }
+    .chip-tl { top: 26px; left: 4px; }
+    .chip-br { bottom: 68px; right: 2px; }
+    .chip-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .chip-dot.green { background: var(--emerald); }
+
+    /* ==================== 7. KPI STRIP & SPOTLIGHT CARDS ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 26px;
+    }
+    .spotlight-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .spotlight-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .spotlight-card:hover::before { opacity: 1; }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .kpi-num {
+      font-size: 32px;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+    .sparkline { width: 64px; height: 24px; }
+
+    /* ==================== 8. SECTION HEADERS & PROJECTS ==================== */
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-2);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: clamp(26px, 3.4vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .sec-desc {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 14.5px;
+      max-width: 600px;
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .proj-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border: 1px solid var(--border);
+    }
+    .badge.green {
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--emerald);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+    .proj-title {
+      margin: 0 0 8px;
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+    }
+    .proj-summary {
+      margin: 0 0 14px;
+      font-size: 13.8px;
+      color: var(--text-muted);
+    }
+    .proj-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .proj-metric-box {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .pm-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 750;
+      color: var(--text);
+    }
+    .pm-lbl { font-size: 11px; color: var(--text-dim); }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ==================== 9. CERTIFICATIONS VAULT ==================== */
+    .vault-layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .donut-card {
+      position: sticky;
+      top: 84px;
+      text-align: center;
+    }
+    .donut-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      margin: 10px auto 18px;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .donut-total {
+      font-family: var(--font-mono);
+      font-size: 34px;
+      font-weight: 850;
+      line-height: 1;
+    }
+    .donut-caption {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .legend-item:hover, .legend-item.active {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+    }
+    .legend-left { display: flex; align-items: center; gap: 9px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    .vault-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .search-input {
+      flex: 1 1 220px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pill-btn.active, .pill-btn:hover {
+      background: var(--accent);
+      color: #09090D;
+      border-color: var(--accent);
+    }
+
+    .certs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .cert-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cert-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cert-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 730;
+      line-height: 1.35;
+    }
+    .cert-issuer { font-size: 12.5px; color: var(--text-muted); }
+    .cert-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--accent-2);
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      width: fit-content;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    }
+    .cert-link:hover {
+      background: var(--accent);
+      color: #09090D;
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* ==================== 10. SKILLS, EDUCATION & CONTACT ==================== */
+    .bento-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    .skill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .skill-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 650;
+      margin-bottom: 6px;
+    }
+    .skill-pct { font-family: var(--font-mono); color: var(--accent-2); }
+    .skill-bar-bg {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(147, 151, 255, 0.12);
+      overflow: hidden;
+    }
+    .skill-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
+      width: 0;
+      transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .soft-tag {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-size: 12.8px;
+      color: var(--text);
+    }
+
+    .timeline {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .edu-year {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-2);
+      margin-bottom: 8px;
+    }
+    .edu-degree { margin: 0 0 4px; font-size: 17px; font-weight: 760; }
+    .edu-school { font-size: 13.5px; color: var(--text-muted); margin-bottom: 10px; }
+    .edu-score {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    .terminal-card {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .term-code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      line-height: 1.75;
+    }
+    [data-theme="light"] .term-code { background: rgba(17, 19, 34, 0.05); }
+    .term-key { color: var(--accent-2); }
+    .term-str { color: var(--emerald); }
+
+    /* ==================== 11. MODAL, TOAST & FOOTER ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 6, 10, 0.78);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .modal-close {
+      background: var(--btn-ghost-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .modal-bullets {
+      margin: 14px 0 20px;
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .modal-bullets li { margin-bottom: 8px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 120;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ==================== 12. RESPONSIVE & PRINT ==================== */
+    @media (max-width: 980px) {
+      .hero-grid, .vault-layout, .bento-2, .terminal-card { grid-template-columns: 1fr; }
+      .projects-grid, .timeline { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .donut-card { position: static; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 620px) {
+      .certs-grid, .kpi-grid, .hero-meta-strip { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-track, .orbital-svg, .pulse-dot { animation: none !important; }
+      #cursor-aura { display: none !important; }
+    }
+    @media print {
+      #bg-canvas, #cursor-aura, .ticker-bar, .nav-actions, .photo-hover-bar, .vault-controls, #toast { display: none !important; }
+      body { background: #FFFFFF !important; color: #111111 !important; }
+      .spotlight-card { break-inside: avoid; border: 1px solid #CCCCCC !important; background: #FFFFFF !important; box-shadow: none !important; }
+      section { padding: 24px 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div id="cursor-aura" aria-hidden="true"></div>
+
+  <div class="page-wrap">
+    <!-- Live Financial Terminal Marquee -->
+    <div class="ticker-bar" aria-label="Financial Market &amp; Profile Ticker">
+      <div class="ticker-track" id="ticker-track"></div>
+    </div>
+
+    <!-- Sticky Glassmorphic Navbar -->
+    <header class="navbar">
+      <div class="nav-inner">
+        <a href="#top" class="brand">
+          <span class="nav-avatar-wrap">
+            <img
+              id="nav-avatar-img"
+              src="data:image/jpeg;base64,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"
+              alt="Arpit Singh"
+            />
+            <span class="nav-avatar-fallback" id="nav-avatar-fb">AS</span>
+          </span>
+          <span>Arpit Singh</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary Navigation">
+          <a href="#projects">Projects</a>
+          <a href="#certifications">Certifications</a>
+          <a href="#skills">Skills</a>
+          <a href="#education">Education</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" id="theme-toggle" type="button" title="Toggle Dark/Light Executive Mode">&#9728; Light</button>
+          <button class="icon-btn" id="print-btn" type="button" title="Export / Print Portfolio as PDF">&#9113; Print PDF</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-grid">
+            <div>
+              <div class="status-pill">
+                <span class="pulse-dot"></span>
+                <span>MBA Candidate &middot; Lovely Professional University &middot; Banking and Financial Services</span>
+              </div>
+              <h1 class="hero-title">
+                Arpit<br /><span class="accent-word">Singh</span>
+              </h1>
+              <p class="hero-sub">
+                MBA candidate specializing in <strong>Banking and Financial Services</strong>, combining <strong>Corporate Finance</strong>, <strong>Credit &amp; Risk Analysis</strong>, and <strong>Python-in-Excel Analytics</strong> to turn complex balance sheets and governance data into executive decisions.
+              </p>
+              <div class="cta-row">
+                <a href="#projects" class="btn btn-primary magnetic">Explore Projects &rarr;</a>
+                <a href="#certifications" class="btn btn-ghost magnetic">Certifications Vault (10)</a>
+                <a href="#contact" class="btn btn-ghost magnetic">Contact Terminal</a>
+              </div>
+              <div class="hero-meta-strip">
+                <div class="meta-item">
+                  <span class="meta-label">Current Program</span>
+                  <span class="meta-val">MBA &middot; LPU Punjab</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Undergraduate</span>
+                  <span class="meta-val">B.Com (Hons) &middot; 7.89 CGPA</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Base Location</span>
+                  <span class="meta-val">Roorkee, Uttarakhand</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3D Parallax Photo Box -->
+            <div class="photo-stage" id="photo-stage">
+              <svg class="orbital-svg" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+                <circle cx="210" cy="210" r="186" stroke="rgba(147,151,255,0.24)" stroke-width="1" stroke-dasharray="6 8" />
+                <circle cx="210" cy="210" r="158" stroke="rgba(165,180,252,0.16)" stroke-width="1" />
+                <circle cx="210" cy="24" r="5" fill="#9397FF" />
+                <circle cx="396" cy="210" r="3.5" fill="#34D399" />
+              </svg>
+
+              <div class="float-chip chip-tl"><span class="chip-dot"></span> LPU MBA</div>
+              <div class="float-chip chip-br"><span class="chip-dot green"></span> B.Com Hons. &middot; 7.89 CGPA</div>
+
+              <div class="photo-card-3d" id="photo-card-3d" title="Click Change Photo or drag &amp; drop an image to update photo">
+                <img
+                  class="photo-img"
+                  id="hero-photo-img"
+                  src="data:image/jpeg;base64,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"
+                  alt="Arpit Singh Portrait"
+                />
+                <div class="photo-fallback" id="hero-photo-fb">
+                  <div class="monogram">AS</div>
+                  <div style="font-size:13px;color:var(--text-muted);">Click below or drop a photo to load</div>
+                  <button type="button" class="btn btn-primary btn-sm" id="fallback-upload-btn">Upload Photo</button>
+                </div>
+                <div class="photo-glare" id="photo-glare"></div>
+                <div class="photo-hover-bar">
+                  <span>Arpit Singh &middot; Banking &amp; Financial Services</span>
+                  <button type="button" class="photo-upload-btn" id="change-photo-btn">Change Photo</button>
+                </div>
+                <input type="file" id="photo-file-input" accept="image/*" hidden />
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="kpi-grid">
+            <div class="spotlight-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Certifications</span>
+                <svg class="sparkline" viewBox="0 0 64 24" fill="none"><polyline points="2,20 14,16 26,18 38,10 50,12 62,4" stroke="#9397FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="kpi-num" data-count="10" data-decimals="0">0</div>
+              <div class="kpi-sub">All 10 Verified &amp; Linked</div>
+            </div>
+            <div class="spotlight-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Academic Projects</span>
+                <svg class="sparkline" viewBox="0 0 64 24" fill="none"><polyline points="2,18 18,14 32,15 46,8 62,5" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="kpi-num" data-count="3" data-decimals="0">0</div>
+              <div class="kpi-sub">Banking, Corp Finance &amp; Marketing</div>
+            </div>
+            <div class="spotlight-card">
+              <div class="kpi-top">
+                <span class="kpi-label">B.Com (Hons) CGPA</span>
+                <svg class="sparkline" viewBox="0 0 64 24" fill="none"><polyline points="2,17 16,13 30,11 46,9 62,6" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="kpi-num" data-count="7.89" data-decimals="2">0.00</div>
+              <div class="kpi-sub">COER University, Roorkee</div>
+            </div>
+            <div class="spotlight-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Core Competencies</span>
+                <svg class="sparkline" viewBox="0 0 64 24" fill="none"><polyline points="2,19 15,15 28,12 44,9 62,4" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="kpi-num" data-count="6" data-decimals="0">0</div>
+              <div class="kpi-sub">Excel, Tally Prime, Python &amp; Risk</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Academic Projects -->
+      <section id="projects">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">01 // Case Studies &amp; Research</div>
+              <h2 class="sec-title">Academic Projects</h2>
+              <p class="sec-desc">Empirical research in banking crises, corporate governance &amp; financial ratios, and brand positioning—complete with downloadable reports and decks.</p>
+            </div>
+          </div>
+          <div class="projects-grid" id="projects-grid"></div>
+        </div>
+      </section>
+
+      <!-- Certifications Vault -->
+      <section id="certifications">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">02 // Verified Credentials</div>
+              <h2 class="sec-title">Certifications Vault</h2>
+              <p class="sec-desc">All 10 industry-recognized certifications across Data &amp; AI, Finance, Banking, and Strategy—filter by domain or open any credential directly.</p>
+            </div>
+          </div>
+
+          <div class="vault-layout">
+            <div class="spotlight-card donut-card">
+              <div class="kpi-label" style="margin-bottom:6px;">Domain Breakdown</div>
+              <div class="donut-wrap">
+                <svg id="donut-svg" viewBox="0 0 180 180" width="190" height="190"></svg>
+                <div class="donut-center">
+                  <span class="donut-total" id="donut-count">10</span>
+                  <span class="donut-caption" id="donut-label">All Domains</span>
+                </div>
+              </div>
+              <div class="legend-list" id="donut-legend"></div>
+            </div>
+
+            <div>
+              <div class="vault-controls">
+                <input type="search" id="cert-search" class="search-input" placeholder="Search certifications (e.g. Python, Banking, EY, Tally)..." aria-label="Search certifications" />
+                <div class="filter-pills" id="filter-pills"></div>
+              </div>
+              <div class="certs-grid" id="certs-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Skills, Languages & Strengths -->
+      <section id="skills">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">03 // Technical &amp; Analytical Stack</div>
+              <h2 class="sec-title">Core Skills &amp; Profile</h2>
+            </div>
+          </div>
+
+          <div class="bento-2">
+            <div class="spotlight-card">
+              <div class="kpi-label" style="margin-bottom:16px;">Technical Proficiency</div>
+              <div class="skill-list" id="skill-list"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:20px;">
+              <div class="spotlight-card">
+                <div class="kpi-label">Key Strengths</div>
+                <div class="tag-cloud">
+                  <span class="soft-tag">Adaptable</span>
+                  <span class="soft-tag">Detail-Oriented</span>
+                </div>
+              </div>
+              <div class="spotlight-card">
+                <div class="kpi-label">Languages &amp; Tools</div>
+                <div class="tag-cloud">
+                  <span class="soft-tag">English — Professional</span>
+                  <span class="soft-tag">Hindi — Native</span>
+                  <span class="soft-tag">Tally Prime</span>
+                  <span class="soft-tag">MS Word &amp; PowerPoint</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Education Timeline -->
+      <section id="education">
+        <div class="container">
+          <div class="sec-head">
+            <div>
+              <div class="sec-kicker">04 // Academic Foundation</div>
+              <h2 class="sec-title">Education Timeline</h2>
+            </div>
+          </div>
+          <div class="timeline">
+            <div class="spotlight-card">
+              <div class="edu-year">2026 &mdash; PRESENT</div>
+              <h3 class="edu-degree">Master of Business Administration (MBA)</h3>
+              <div class="edu-school">Lovely Professional University (LPU), Phagwara, Punjab</div>
+              <span class="edu-score">Banking and Financial Services Specialization</span>
+            </div>
+            <div class="spotlight-card">
+              <div class="edu-year">2023 &mdash; 2026</div>
+              <h3 class="edu-degree">Bachelor of Commerce (Honours)</h3>
+              <div class="edu-school">COER University, Roorkee, Uttarakhand</div>
+              <span class="edu-score">7.89 CGPA</span>
+            </div>
+            <div class="spotlight-card">
+              <div class="edu-year">SENIOR &amp; SECONDARY SCHOOL</div>
+              <h3 class="edu-degree">Class XII &amp; Class X (CBSE)</h3>
+              <div class="edu-school">Sheffield School, Roorkee, Uttarakhand</div>
+              <span class="edu-score">12th: 72.0% &middot; 10th: 71.1%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contact Terminal -->
+      <section id="contact">
+        <div class="container">
+          <div class="spotlight-card terminal-card">
+            <div>
+              <div class="sec-kicker">05 // Connect</div>
+              <h2 class="sec-title" style="margin-bottom:10px;">Contact Terminal</h2>
+              <p class="sec-desc" style="margin-bottom:20px;">
+                Open for Banking and Financial Services Roles, financial analyst internships, corporate banking opportunities, and collaborative research projects.
+              </p>
+              <div class="cta-row" style="margin-bottom:0;">
+                <a href="mailto:singharpit220kv@gmail.com" class="btn btn-primary magnetic">Send Email &rarr;</a>
+                <button type="button" class="btn btn-ghost magnetic" id="copy-email-btn">Copy Email Address</button>
+              </div>
+            </div>
+            <div class="term-code" aria-label="Contact JSON Summary">
+              <div><span class="term-key">"candidate"</span>: <span class="term-str">"Arpit Singh"</span>,</div>
+              <div><span class="term-key">"email"</span>: <span class="term-str">"singharpit220kv@gmail.com"</span>,</div>
+              <div><span class="term-key">"institution"</span>: <span class="term-str">"Lovely Professional University"</span>,</div>
+              <div><span class="term-key">"specialization"</span>: <span class="term-str">"Banking and Financial Services"</span>,</div>
+              <div><span class="term-key">"bcom_cgpa"</span>: <span class="term-str">"7.89 CGPA (COER University)"</span>,</div>
+              <div><span class="term-key">"location"</span>: <span class="term-str">"Roorkee, Uttarakhand, India"</span>,</div>
+              <div><span class="term-key">"status"</span>: <span class="term-str">"Open for Banking and Financial Services Roles"</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        &copy; 2026 Arpit Singh &middot; Executive Financial Dashboard Portfolio &middot; Built with Zero Dependencies
+      </div>
+    </footer>
+  </div>
+
+  <!-- Case Study Modal -->
+  <div class="modal-backdrop" id="project-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div class="sec-kicker" id="modal-kicker">Case Study</div>
+          <h3 class="sec-title" id="modal-title" style="font-size:24px;"></h3>
+        </div>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Close modal">&times;</button>
+      </div>
+      <p id="modal-desc" style="color:var(--text-muted);font-size:14.5px;margin:0 0 14px;"></p>
+      <div class="proj-metrics" id="modal-metrics"></div>
+      <ul class="modal-bullets" id="modal-bullets"></ul>
+      <div class="card-actions" style="border-top:1px solid var(--border);padding-top:14px;">
+        <a id="modal-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open Full Document &#8599;</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="modal-close-2">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ==================== DATA ==================== */
+      const PHOTO_STORAGE_KEY = "arpit_portfolio_photo_v3";
+      const DRIVE_PHOTO_ID = "1KIVbc33LBNWthbv7S-vbRv6vO9gfKz3I";
+      const DRIVE_FALLBACK_CHAIN = [
+        `https://drive.google.com/thumbnail?id=${DRIVE_PHOTO_ID}&sz=w1000`,
+        `https://lh3.googleusercontent.com/d/${DRIVE_PHOTO_ID}=w1000`,
+        `https://drive.google.com/uc?export=view&id=${DRIVE_PHOTO_ID}`
+      ];
+
+      const TICKER_ITEMS = [
+        { sym: "ARPIT.MBA", val: "LPU 2026", chg: "BANKING & FIN. SERVICES", cls: "ticker-accent" },
+        { sym: "BCOM.HONS", val: "7.89 CGPA", chg: "COER UNIV", cls: "ticker-up" },
+        { sym: "CERTS.VAULT", val: "10/10", chg: "VERIFIED", cls: "ticker-up" },
+        { sym: "YESBANK.CASE", val: "GNPA 16.8%", chg: "RBI RESCUE", cls: "ticker-accent" },
+        { sym: "CUMMINS.FIN", val: "5Y TREND", chg: "FY22–FY26", cls: "ticker-up" },
+        { sym: "STACK", val: "EXCEL · PYTHON · TALLY", chg: "ANALYTICS", cls: "ticker-accent" }
+      ];
+
+      const PROJECTS = [
+        {
+          id: "yes-bank",
+          kicker: "Banking & Credit Risk · COER University",
+          title: "Yes Bank Financial Crisis Analysis",
+          tags: ["Credit Risk", "NPA Analysis", "RBI Intervention"],
+          summary: "In-depth forensic case study examining how rapid corporate lending, NPA under-reporting, and governance lapses led to the March 2020 RBI moratorium and SBI-led ₹10,000 Cr rescue.",
+          metrics: [
+            { val: "3.2% → 16.8%", lbl: "Gross NPA Surge (FY19–20)" },
+            { val: "−54% (₹1.05T)", lbl: "Deposit Outflow Impact" }
+          ],
+          bullets: [
+            "Tracked financial deterioration across Gross NPA (+13.6 pts), Customer Deposits (₹2.28T to ₹1.05T), and Tier 1 Capital Ratio (11.3% to 6.5%).",
+            "Analyzed 6 root causes: concentrated corporate lending, weak credit appraisal, NPA divergence, governance lapses, capital shortfall, and rating downgrades.",
+            "Evaluated the 13-day RBI moratorium, ₹10,000 Cr SBI-led 8-bank reconstruction scheme, and ₹8,415 Cr AT1 bond write-down."
+          ],
+          url: "https://drive.google.com/file/d/1SkLvqkN7MU07DAmIDbnWgRvl5PNNFg2V/view?usp=drive_link",
+          cta: "View Report PDF"
+        },
+        {
+          id: "cummins-finance",
+          kicker: "Corporate Finance I (FINM542) · LPU MBA",
+          title: "Finance Assignment — Cummins India (5Y Study)",
+          tags: ["Corporate Finance", "Governance", "Peer Benchmarking"],
+          summary: "Five-year empirical study (FY2021–22 to FY2025–26) evaluating Board Diversity, Board Independence, CSR Spending (Sec. 135), and profitability ratios against industry peers.",
+          metrics: [
+            { val: "22.2% → 36.3%", lbl: "Board Female Representation" },
+            { val: "≥ 50% Indep.", lbl: "Board Independence Ratio" }
+          ],
+          bullets: [
+            "Computed 5-year trends for Revenue Growth, Net Profit Margin, ROA, and ROE alongside statutory CSR compliance under Section 135.",
+            "Benchmarked Cummins India Limited against heavy-engineering peers Elgi Equipments Limited and Kirloskar Oil Engines Limited.",
+            "Applied Agency Theory and Stakeholder Theory while distinguishing statistical association from causation in corporate governance research."
+          ],
+          url: "https://drive.google.com/file/d/13i4MlZWVAtNg-0r6mJw992wyZlEevUuP/view?usp=drive_link",
+          cta: "View Assignment PDF"
+        },
+        {
+          id: "marketing-brand",
+          kicker: "Marketing Management (MKTM503) · LPU MBA",
+          title: "Marketing Project — Brand the Unbranded",
+          tags: ["Brand Strategy", "STP & 4Ps", "Go-To-Market"],
+          summary: "Comprehensive branding and market-entry strategy deck transforming an unbranded industrial offering (Nova Steel) into a differentiated, trust-led commercial brand.",
+          metrics: [
+            { val: "STP + 4Ps", lbl: "Strategic Framework" },
+            { val: "Full Deck", lbl: "Executive Presentation" }
+          ],
+          bullets: [
+            "Built end-to-end brand identity, value proposition, and competitive positioning for an unbranded B2B/industrial category.",
+            "Designed pricing architecture, distribution channel strategy, and customer acquisition playbook.",
+            "Delivered an executive presentation deck with market sizing, SWOT positioning, and rollout milestones."
+          ],
+          url: "https://drive.google.com/file/d/183unM82t2icYOPjqKfjMvxQSqhnXfRla/view?usp=drive_link",
+          cta: "Open Presentation"
+        }
+      ];
+
+      const CERTIFICATIONS = [
+        {
+          title: "Advanced Python in Excel for Finance",
+          issuer: "LinkedIn Learning · Dec 2026",
+          domain: "Data & AI",
+          url: "https://drive.google.com/file/d/1Fcxkg7zet6pOF4fsoZikby1-PZ4i4DI3/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "Exploratory Data Analysis — NASSCOM IT-ITeS SSC",
+          issuer: "FutureSkills Prime / NASSCOM",
+          domain: "Data & AI",
+          url: "https://drive.google.com/file/d/1bVdTi4hBj8qryS-mpVqYvyfj3SXXFTyl/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "EY Course Certificates (AI & Tech Suite)",
+          issuer: "EY · 6+ Verified AI Credentials",
+          domain: "Data & AI",
+          url: "https://drive.google.com/drive/folders/1rwG_tTPKCuNgRNwIvbwnNDfTJAqRpbSM?usp=drive_link",
+          btnText: "View Certificates"
+        },
+        {
+          title: "30 Days AI-Powered Excel Micro Course — ISO 9001",
+          issuer: "ISO 9001 Certified Program",
+          domain: "Data & AI",
+          url: "https://drive.google.com/file/d/1KttHIrU1y_1ClaKLAbsWn2KIlH1v2Mu5/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "Applied Fixed Income",
+          issuer: "LinkedIn Learning",
+          domain: "Finance",
+          url: "https://drive.google.com/file/d/1FRYTu3bAjtekPJYYbYXV4NpodUiDN6rH/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "Finance Foundations",
+          issuer: "LinkedIn Learning · Nov 2026",
+          domain: "Finance",
+          url: "https://drive.google.com/file/d/1aNvycE2sT4x57bnrVBrbx7XfmvusldgW/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "Tally Prime",
+          issuer: "Accounting & GST Operations",
+          domain: "Finance",
+          url: "https://drive.google.com/file/d/1XO_1FZdY7T2IZ9qHKi4nS1hITaOT8wGp/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "Digital Banking Fundamentals",
+          issuer: "LinkedIn Learning · Sep 2026",
+          domain: "Banking",
+          url: "https://drive.google.com/file/d/1k7QZshoZrApNlKFcKeYwV5MtaqYeudsf/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "Foundations of Business Banking",
+          issuer: "LinkedIn Learning",
+          domain: "Banking",
+          url: "https://drive.google.com/file/d/1I4umMHWXWDiKFrIu0XF3diBkDVMkYH_c/view?usp=drive_link",
+          btnText: "View Certificate"
+        },
+        {
+          title: "Conducting a SWOT Analysis",
+          issuer: "LinkedIn Learning · Sep 2026",
+          domain: "Strategy",
+          url: "https://drive.google.com/file/d/1_YZA0egO7YrPPjFK8CNLEn1OFE4kZ4Mc/view?usp=drive_link",
+          btnText: "View Certificate"
+        }
+      ];
+
+      const DOMAIN_META = [
+        { name: "Data & AI", color: "#9397FF" },
+        { name: "Finance", color: "#34D399" },
+        { name: "Banking", color: "#38BDF8" },
+        { name: "Strategy", color: "#FBBF24" }
+      ];
+
+      const SKILLS = [
+        { name: "Financial Modeling & Ratio Analysis", pct: 90 },
+        { name: "Microsoft Excel (Advanced & AI-Powered)", pct: 92 },
+        { name: "Tally Prime & Financial Accounting", pct: 88 },
+        { name: "Python in Excel & Exploratory Data Analysis", pct: 82 },
+        { name: "Banking Operations & Credit Risk Assessment", pct: 86 },
+        { name: "Corporate Governance & Strategic SWOT", pct: 85 }
+      ];
+
+      /* ==================== HELPERS ==================== */
+      function showToast(msg) {
+        try {
+          const el = document.getElementById("toast");
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.add("show");
+          clearTimeout(showToast._t);
+          showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+        } catch (_) {}
+      }
+
+      function safeStorageGet(key) {
+        try { return window.localStorage.getItem(key); } catch (_) { return null; }
+      }
+      function safeStorageSet(key, val) {
+        try { window.localStorage.setItem(key, val); } catch (_) {}
+      }
+
+      /* ==================== TICKER ==================== */
+      try {
+        const track = document.getElementById("ticker-track");
+        if (track) {
+          const html = [...TICKER_ITEMS, ...TICKER_ITEMS].map(it =>
+            `<span class="ticker-item"><span class="ticker-sym">${it.sym}</span><span>${it.val}</span><span class="${it.cls}">${it.chg}</span><span class="ticker-dot"></span></span>`
+          ).join("");
+          track.innerHTML = html;
+        }
+      } catch (_) {}
+
+      /* ==================== PHOTO LOADER, FALLBACK & UPLOAD ==================== */
+      try {
+        const heroImg = document.getElementById("hero-photo-img");
+        const heroFb = document.getElementById("hero-photo-fb");
+        const navImg = document.getElementById("nav-avatar-img");
+        const navFb = document.getElementById("nav-avatar-fb");
+        const fileInput = document.getElementById("photo-file-input");
+        const card3d = document.getElementById("photo-card-3d");
+
+        function applyPhotoSrc(src) {
+          if (heroImg) { heroImg.src = src; heroImg.style.display = "block"; }
+          if (heroFb) heroFb.style.display = "none";
+          if (navImg) { navImg.src = src; navImg.style.display = "block"; }
+          if (navFb) navFb.style.display = "none";
+        }
+
+        function showPhotoFallback() {
+          if (heroImg) heroImg.style.display = "none";
+          if (heroFb) heroFb.style.display = "flex";
+          if (navImg) navImg.style.display = "none";
+          if (navFb) navFb.style.display = "block";
+        }
+
+        function tryDriveFallback(idx) {
+          if (idx >= DRIVE_FALLBACK_CHAIN.length) {
+            showPhotoFallback();
+            return;
+          }
+          const probe = new Image();
+          probe.onload = function () { applyPhotoSrc(DRIVE_FALLBACK_CHAIN[idx]); };
+          probe.onerror = function () { tryDriveFallback(idx + 1); };
+          probe.src = DRIVE_FALLBACK_CHAIN[idx];
+        }
+
+        // Load user-swapped photo if previously saved; otherwise keep hardcoded Base64 portrait
+        const savedPhoto = safeStorageGet(PHOTO_STORAGE_KEY);
+        if (savedPhoto) {
+          applyPhotoSrc(savedPhoto);
+        }
+
+        if (heroImg) {
+          heroImg.addEventListener("error", function () {
+            tryDriveFallback(0);
+          }, { once: true });
+        }
+
+        function handleFile(file) {
+          if (!file || !file.type.startsWith("image/")) {
+            showToast("Please select a valid image file.");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const dataUrl = ev.target && ev.target.result;
+            if (typeof dataUrl === "string") {
+              applyPhotoSrc(dataUrl);
+              safeStorageSet(PHOTO_STORAGE_KEY, dataUrl);
+              showToast("Profile photo updated & saved.");
+            }
+          };
+          reader.readAsDataURL(file);
+        }
+
+        const triggerUpload = (e) => {
+          if (e) e.stopPropagation();
+          if (fileInput) fileInput.click();
+        };
+        const changeBtn = document.getElementById("change-photo-btn");
+        const fbBtn = document.getElementById("fallback-upload-btn");
+        if (changeBtn) changeBtn.addEventListener("click", triggerUpload);
+        if (fbBtn) fbBtn.addEventListener("click", triggerUpload);
+        if (fileInput) {
+          fileInput.addEventListener("change", (e) => {
+            if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+          });
+        }
+        if (card3d) {
+          card3d.addEventListener("dragover", (e) => { e.preventDefault(); card3d.classList.add("drag-over"); });
+          card3d.addEventListener("dragleave", () => card3d.classList.remove("drag-over"));
+          card3d.addEventListener("drop", (e) => {
+            e.preventDefault();
+            card3d.classList.remove("drag-over");
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+              handleFile(e.dataTransfer.files[0]);
+            }
+          });
+        }
+      } catch (_) {}
+
+      /* ==================== PROJECTS & MODAL ==================== */
+      try {
+        const grid = document.getElementById("projects-grid");
+        const modal = document.getElementById("project-modal");
+        const closeModal = () => modal && modal.classList.remove("open");
+
+        function openProjectModal(proj) {
+          if (!modal || !proj) return;
+          document.getElementById("modal-kicker").textContent = proj.kicker;
+          document.getElementById("modal-title").textContent = proj.title;
+          document.getElementById("modal-desc").textContent = proj.summary;
+          document.getElementById("modal-metrics").innerHTML = proj.metrics.map(m =>
+            `<div class="proj-metric-box"><div class="pm-val">${m.val}</div><div class="pm-lbl">${m.lbl}</div></div>`
+          ).join("");
+          document.getElementById("modal-bullets").innerHTML = proj.bullets.map(b => `<li>${b}</li>`).join("");
+          const ext = document.getElementById("modal-ext-link");
+          ext.href = proj.url;
+          ext.textContent = proj.cta + " ↗";
+          modal.classList.add("open");
+        }
+
+        if (grid) {
+          grid.innerHTML = PROJECTS.map((p, i) => `
+            <article class="spotlight-card proj-card">
+              <div>
+                <div class="badge-row">${p.tags.map(t => `<span class="badge">${t}</span>`).join("")}</div>
+                <h3 class="proj-title">${p.title}</h3>
+                <p class="proj-summary">${p.summary}</p>
+                <div class="proj-metrics">
+                  ${p.metrics.map(m => `<div class="proj-metric-box"><div class="pm-val">${m.val}</div><div class="pm-lbl">${m.lbl}</div></div>`).join("")}
+                </div>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="btn btn-ghost btn-sm" data-proj-idx="${i}">Case Study</button>
+                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">${p.cta} &#8599;</a>
+              </div>
+            </article>
+          `).join("");
+
+          grid.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-proj-idx]");
+            if (btn) openProjectModal(PROJECTS[Number(btn.getAttribute("data-proj-idx"))]);
+          });
+        }
+
+        const c1 = document.getElementById("modal-close");
+        const c2 = document.getElementById("modal-close-2");
+        if (c1) c1.addEventListener("click", closeModal);
+        if (c2) c2.addEventListener("click", closeModal);
+        if (modal) modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+      } catch (_) {}
+
+      /* ==================== CERTIFICATIONS VAULT & DONUT ==================== */
+      try {
+        let activeDomain = "All";
+        let searchQuery = "";
+
+        const certsGrid = document.getElementById("certs-grid");
+        const pillsEl = document.getElementById("filter-pills");
+        const searchEl = document.getElementById("cert-search");
+        const donutSvg = document.getElementById("donut-svg");
+        const donutLegend = document.getElementById("donut-legend");
+        const donutCount = document.getElementById("donut-count");
+        const donutLabel = document.getElementById("donut-label");
+
+        function renderDonut() {
+          if (!donutSvg || !donutLegend) return;
+          const total = CERTIFICATIONS.length;
+          const r = 68;
+          const circ = 2 * Math.PI * r;
+          let offset = 0;
+
+          const counts = DOMAIN_META.map(d => ({
+            ...d,
+            count: CERTIFICATIONS.filter(c => c.domain === d.name).length
+          }));
+
+          donutSvg.innerHTML = counts.map(seg => {
+            const dash = (seg.count / total) * circ;
+            const isDim = activeDomain !== "All" && activeDomain !== seg.name;
+            const el = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${seg.color}" stroke-width="${activeDomain === seg.name ? 20 : 16}" stroke-dasharray="${dash - 3} ${circ}" stroke-dashoffset="${-offset}" transform="rotate(-90 90 90)" style="cursor:pointer;opacity:${isDim ? 0.28 : 1};transition:all 0.25s;" data-domain="${seg.name}"></circle>`;
+            offset += dash;
+            return el;
+          }).join("");
+
+          donutLegend.innerHTML = counts.map(seg => `
+            <div class="legend-item ${activeDomain === seg.name ? "active" : ""}" data-domain="${seg.name}">
+              <span class="legend-left"><span class="legend-swatch" style="background:${seg.color};"></span>${seg.name}</span>
+              <strong style="font-family:var(--font-mono);">${seg.count}</strong>
+            </div>
+          `).join("");
+
+          const activeCount = activeDomain === "All"
+            ? total
+            : CERTIFICATIONS.filter(c => c.domain === activeDomain).length;
+          if (donutCount) donutCount.textContent = String(activeCount);
+          if (donutLabel) donutLabel.textContent = activeDomain === "All" ? "All Domains" : activeDomain;
+        }
+
+        function renderPills() {
+          if (!pillsEl) return;
+          const domains = ["All", ...DOMAIN_META.map(d => d.name)];
+          pillsEl.innerHTML = domains.map(d =>
+            `<button type="button" class="pill-btn ${activeDomain === d ? "active" : ""}" data-domain="${d}">${d}</button>`
+          ).join("");
+        }
+
+        function renderCerts() {
+          if (!certsGrid) return;
+          const q = searchQuery.trim().toLowerCase();
+          const filtered = CERTIFICATIONS.filter(c => {
+            const matchDomain = activeDomain === "All" || c.domain === activeDomain;
+            const matchQuery = !q || c.title.toLowerCase().includes(q) || c.issuer.toLowerCase().includes(q) || c.domain.toLowerCase().includes(q);
+            return matchDomain && matchQuery;
+          });
+
+          if (!filtered.length) {
+            certsGrid.innerHTML = `<div class="spotlight-card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">No certifications match "${searchQuery}".</div>`;
+            return;
+          }
+
+          certsGrid.innerHTML = filtered.map(c => `
+            <div class="spotlight-card cert-card">
+              <div>
+                <div class="cert-top">
+                  <span class="badge">${c.domain}</span>
+                  <span class="badge green">Verified</span>
+                </div>
+                <h3 class="cert-title" style="margin-top:10px;">${c.title}</h3>
+                <div class="cert-issuer">${c.issuer}</div>
+              </div>
+              <a href="${c.url}" target="_blank" rel="noopener noreferrer" class="cert-link">${c.btnText} &#8599;</a>
+            </div>
+          `).join("");
+        }
+
+        function setDomain(dom) {
+          activeDomain = activeDomain === dom && dom !== "All" ? "All" : dom;
+          renderDonut();
+          renderPills();
+          renderCerts();
+        }
+
+        if (pillsEl) {
+          pillsEl.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-domain]");
+            if (btn) {
+              activeDomain = btn.getAttribute("data-domain");
+              renderDonut();
+              renderPills();
+              renderCerts();
+            }
+          });
+        }
+        if (donutSvg) {
+          donutSvg.addEventListener("click", (e) => {
+            const seg = e.target.closest("[data-domain]");
+            if (seg) setDomain(seg.getAttribute("data-domain"));
+          });
+        }
+        if (donutLegend) {
+          donutLegend.addEventListener("click", (e) => {
+            const row = e.target.closest("[data-domain]");
+            if (row) setDomain(row.getAttribute("data-domain"));
+          });
+        }
+        if (searchEl) {
+          searchEl.addEventListener("input", (e) => {
+            searchQuery = e.target.value || "";
+            renderCerts();
+          });
+        }
+
+        renderDonut();
+        renderPills();
+        renderCerts();
+      } catch (_) {}
+
+      /* ==================== SKILLS & KPI COUNT-UP ==================== */
+      try {
+        const skillList = document.getElementById("skill-list");
+        if (skillList) {
+          skillList.innerHTML = SKILLS.map(s => `
+            <div>
+              <div class="skill-row-head"><span>${s.name}</span><span class="skill-pct">${s.pct}%</span></div>
+              <div class="skill-bar-bg"><div class="skill-bar-fill" data-width="${s.pct}%"></div></div>
+            </div>
+          `).join("");
+
+          requestAnimationFrame(() => {
+            skillList.querySelectorAll(".skill-bar-fill").forEach(bar => {
+              bar.style.width = bar.getAttribute("data-width");
+            });
+          });
+        }
+
+        document.querySelectorAll(".kpi-num[data-count]").forEach(el => {
+          const target = parseFloat(el.getAttribute("data-count") || "0");
+          const dec = parseInt(el.getAttribute("data-decimals") || "0", 10);
+          const start = performance.now();
+          const dur = 950;
+          function step(now) {
+            const p = Math.min(1, (now - start) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = (target * eased).toFixed(dec);
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        });
+      } catch (_) {}
+
+      /* ==================== THEME, PRINT & COPY EMAIL ==================== */
+      try {
+        const toggle = document.getElementById("theme-toggle");
+        const root = document.documentElement;
+        function applyTheme(t) {
+          root.setAttribute("data-theme", t);
+          if (toggle) toggle.textContent = t === "dark" ? "☀ Light" : "☾ Dark";
+          safeStorageSet("arpit_theme", t);
+        }
+        const savedTheme = safeStorageGet("arpit_theme");
+        if (savedTheme === "light" || savedTheme === "dark") applyTheme(savedTheme);
+        if (toggle) {
+          toggle.addEventListener("click", () => {
+            applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+          });
+        }
+
+        const printBtn = document.getElementById("print-btn");
+        if (printBtn) printBtn.addEventListener("click", () => window.print());
+
+        const copyBtn = document.getElementById("copy-email-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", () => {
+            const email = "singharpit220kv@gmail.com";
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = email;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+              showToast("Email copied to clipboard!");
+            } catch (_) {
+              showToast(email);
+            }
+          });
+        }
+      } catch (_) {}
+
+      /* ==================== MOUSE-REACTIVE LIVE ANIMATIONS ==================== */
+      try {
+        const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false };
+        const aura = document.getElementById("cursor-aura");
+        let auraX = mouse.x, auraY = mouse.y;
+
+        document.addEventListener("mousemove", (e) => {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+          mouse.active = true;
+
+          const card = e.target.closest && e.target.closest(".spotlight-card");
+          if (card) {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty("--mx", (e.clientX - rect.left) + "px");
+            card.style.setProperty("--my", (e.clientY - rect.top) + "px");
+          }
+        }, { passive: true });
+
+        if (!reduced) {
+          document.querySelectorAll(".magnetic").forEach(btn => {
+            btn.addEventListener("mousemove", (e) => {
+              const r = btn.getBoundingClientRect();
+              const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+              const dy = (e.clientY - (r.top + r.height / 2)) * 0.16;
+              btn.style.transform = `translate(${dx}px, ${dy}px)`;
+            });
+            btn.addEventListener("mouseleave", () => { btn.style.transform = ""; });
+          });
+        }
+
+        const stage = document.getElementById("photo-stage");
+        const card3d = document.getElementById("photo-card-3d");
+        const glare = document.getElementById("photo-glare");
+        if (stage && card3d && !reduced) {
+          let rx = 0, ry = 0, trx = 0, try_ = 0;
+          stage.addEventListener("mousemove", (e) => {
+            const r = card3d.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width;
+            const py = (e.clientY - r.top) / r.height;
+            try_ = (px - 0.5) * 16;
+            trx = (0.5 - py) * 16;
+            if (glare) {
+              glare.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,0.28), transparent 58%)`;
+            }
+          });
+          stage.addEventListener("mouseleave", () => { trx = 0; try_ = 0; });
+          (function tiltLoop() {
+            rx += (trx - rx) * 0.12;
+            ry += (try_ - ry) * 0.12;
+            card3d.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+            requestAnimationFrame(tiltLoop);
+          })();
+        }
+
+        const canvas = document.getElementById("bg-canvas");
+        if (canvas && !reduced) {
+          const ctx = canvas.getContext("2d");
+          let w = 0, h = 0, nodes = [], phase = 0;
+
+          function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+            const count = Math.min(54, Math.max(24, Math.floor((w * h) / 28000)));
+            nodes = Array.from({ length: count }, () => ({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              vx: (Math.random() - 0.5) * 0.35,
+              vy: (Math.random() - 0.5) * 0.35,
+              r: Math.random() * 1.8 + 1
+            }));
+          }
+          resize();
+          window.addEventListener("resize", resize);
+
+          (function draw() {
+            ctx.clearRect(0, 0, w, h);
+            const isLight = document.documentElement.getAttribute("data-theme") === "light";
+            const nodeColor = isLight ? "rgba(85, 88, 230, 0.35)" : "rgba(165, 180, 252, 0.42)";
+            const lineRgb = isLight ? "85, 88, 230" : "147, 151, 255";
+
+            if (aura) {
+              auraX += (mouse.x - auraX) * 0.1;
+              auraY += (mouse.y - auraY) * 0.1;
+              aura.style.transform = `translate(${auraX}px, ${auraY}px) translate(-50%, -50%)`;
+            }
+
+            phase += 0.015;
+            const amp = 14 + (mouse.active ? (mouse.y / h) * 16 : 6);
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 18) {
+              const y = h * 0.78 + Math.sin(x * 0.006 + phase) * amp + Math.cos(x * 0.013 - phase * 0.7) * 6;
+              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = `rgba(${lineRgb}, ${isLight ? 0.10 : 0.12})`;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            for (let i = 0; i < nodes.length; i++) {
+              const n = nodes[i];
+              n.x += n.vx;
+              n.y += n.vy;
+              if (n.x < 0 || n.x > w) n.vx *= -1;
+              if (n.y < 0 || n.y > h) n.vy *= -1;
+
+              if (mouse.active) {
+                const dx = mouse.x - n.x;
+                const dy = mouse.y - n.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 170 && dist > 1) {
+                  n.x += (dx / dist) * 0.28;
+                  n.y += (dy / dist) * 0.28;
+                  ctx.beginPath();
+                  ctx.moveTo(n.x, n.y);
+                  ctx.lineTo(mouse.x, mouse.y);
+                  ctx.strokeStyle = `rgba(${lineRgb}, ${(1 - dist / 170) * 0.28})`;
+                  ctx.lineWidth = 1;
+                  ctx.stroke();
+                }
+              }
+
+              ctx.beginPath();
+              ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+              ctx.fillStyle = nodeColor;
+              ctx.fill();
+
+              for (let j = i + 1; j < nodes.length; j++) {
+                const m = nodes[j];
+                const d = Math.hypot(n.x - m.x, n.y - m.y);
+                if (d < 130) {
+                  ctx.beginPath();
+                  ctx.moveTo(n.x, n.y);
+                  ctx.lineTo(m.x, m.y);
+                  ctx.strokeStyle = `rgba(${lineRgb}, ${(1 - d / 130) * 0.15})`;
+                  ctx.lineWidth = 0.8;
+                  ctx.stroke();
+                }
+              }
+            }
+            requestAnimationFrame(draw);
+          })();
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
